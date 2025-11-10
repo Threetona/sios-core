@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Model User harus didefinisikan SEBELUM model yang memiliki relasi ke User
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  name      String
+  password  String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relasi
+  userRoles   UserRole[]
+  userGroups  UserGroup[]
+//   formRequests FormRequestHdr[] // Tambahkan relasi ke FormRequestHdr
+}
+
+// Model Permission harus didefinisikan sebelum RolePermission dan GroupPermission
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  category    String
+  action      String?
+  level       String?  @default("role")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relasi
+  rolePermissions  RolePermission[]
+  groupPermissions GroupPermission[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  category    String?  @default("General")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relasi
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String
+  permissionId String
+  hasAccess    Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  roleId    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+model PermissionGroup {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  category    String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relasi
+  groupPermissions GroupPermission[]
+  userGroups       UserGroup[]
+}
+
+model GroupPermission {
+  id               String          @id @default(uuid())
+  permissionGroupId String
+  permissionId     String
+  createdAt        DateTime        @default(now())
+
+  permissionGroup PermissionGroup @relation(fields: [permissionGroupId], references: [id], onDelete: Cascade)
+  permission      Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([permissionGroupId, permissionId])
+}
+
+model UserGroup {
+  id        String   @id @default(uuid())
+  userId    String
+  groupId   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group PermissionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+}
+
+// Model Bisnis Utama
+model FormRequestHdr {
+  id            String   @id @default(uuid())
+  requestNo     String   @unique
+  requesterDept String
+  approverDept  String?
+  status        String   @default("Draft")
+  buyerIDs      Json
+  productIDs    Json
+  remark        String?
+  createdBy     String?   // Tambahkan field createdBy untuk relasi ke User
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  updatedBy     String?
+  // Relasi
+  details FormRequestDtl[]
+//   user    User?       @relation(fields: [createdBy], references: [id]) // Relasi ke User
+}
+
+model FormRequestDtl {
+  id               String  @id @default(uuid())
+  formRequestHdrId String
+  description      String?
+  patternId        String?
+  isApproved       Boolean @default(false)
+
+  // Relasi
+  formRequestHdr FormRequestHdr @relation(fields: [formRequestHdrId], references: [id], onDelete: Cascade)
+  pattern        PatternHeader? @relation(fields: [patternId], references: [id])
+}
+
+model PatternHeader {
+  id          String   @id @default(uuid())
+  patternName String
+  version     String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relasi
+  details            PatternDetail[]
+  formRequestDetails FormRequestDtl[]
+}
+
+model PatternDetail {
+  id              String  @id @default(uuid())
+  patternHeaderId String
+  sequence        Int
+  token           String
+  description     String?
+  ruleJSON        Json?
+
+  // Relasi
+  patternHeader PatternHeader @relation(fields: [patternHeaderId], references: [id], onDelete: Cascade)
+}
