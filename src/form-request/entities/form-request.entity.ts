@@ -7,14 +7,38 @@ export class FormRequestEntity {
   @ApiProperty({ description: 'Request number', example: 'FR-2024-001' })
   requestNo: string;
 
-  @ApiProperty({ description: 'Requester department', example: 'IT' })
+  @ApiProperty({ description: 'Requester department', example: 'WTP' })
   requesterDept: string;
 
   @ApiPropertyOptional({
     description: 'Approver department',
-    example: 'Finance',
+    example: 'WTP',
   })
   approverDept?: string;
+
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'QAD',
+  })
+  approverDept2: string;
+
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT',
+  })
+  approverDept3: string;
+
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT',
+  })
+  approverDept4: string;
+
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT',
+  })
+  approverDept5: string;
 
   @ApiProperty({ description: 'Status', example: 'Draft' })
   status: string;

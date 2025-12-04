@@ -10,6 +10,7 @@ import { ThrottlerGuard } from '@nestjs/throttler/dist/throttler.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { CsrfModule } from './csrf/csrf.module';
 import { CsrfService } from './csrf/csrf.service';
+import { FormSettingModule } from './form-setting/form-setting.module';
 import * as cookieParser from 'cookie-parser';
 
 @Module({
@@ -29,7 +30,8 @@ import * as cookieParser from 'cookie-parser';
     PatternModule,
     AuthModule,
     RoleModule,
-    CsrfModule, // ✅ Import module
+    CsrfModule,
+    FormSettingModule, // ✅ Import module
   ],
   providers: [
     {

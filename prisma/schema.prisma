@@ -10,18 +10,18 @@ datasource db {
 
 // Model User harus didefinisikan SEBELUM model yang memiliki relasi ke User
 model User {
-  id        String    @id @default(uuid())
-  email     String    @unique
+  id        String   @id @default(uuid())
+  email     String   @unique
   name      String
   password  String
-  isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relasi
-  userRoles   UserRole[]
-  userGroups  UserGroup[]
-//   formRequests FormRequestHdr[] // Tambahkan relasi ke FormRequestHdr
+  userRoles  UserRole[]
+  userGroups UserGroup[]
+  //   formRequests FormRequestHdr[] // Tambahkan relasi ke FormRequestHdr
 }
 
 // Model Permission harus didefinisikan sebelum RolePermission dan GroupPermission
@@ -56,12 +56,12 @@ model Role {
 }
 
 model RolePermission {
-  id           String     @id @default(uuid())
+  id           String   @id @default(uuid())
   roleId       String
   permissionId String
-  hasAccess    Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  hasAccess    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -98,10 +98,10 @@ model PermissionGroup {
 }
 
 model GroupPermission {
-  id               String          @id @default(uuid())
+  id                String   @id @default(uuid())
   permissionGroupId String
-  permissionId     String
-  createdAt        DateTime        @default(now())
+  permissionId      String
+  createdAt         DateTime @default(now())
 
   permissionGroup PermissionGroup @relation(fields: [permissionGroupId], references: [id], onDelete: Cascade)
   permission      Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -125,21 +125,25 @@ model UserGroup {
 
 // Model Bisnis Utama
 model FormRequestHdr {
-  id            String   @id @default(uuid())
-  requestNo     String   @unique
+  id            String           @id @default(uuid())
+  requestNo     String           @unique
   requesterDept String
   approverDept  String?
-  status        String   @default("Draft")
+  approverDept2 String?
+  approverDept3 String?
+  approverDept4 String?
+  approverDept5 String?
+  status        String           @default("Draft")
   buyerIDs      Json
   productIDs    Json
   remark        String?
-  createdBy     String?   // Tambahkan field createdBy untuk relasi ke User
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdBy     String? // Tambahkan field createdBy untuk relasi ke User
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
   updatedBy     String?
   // Relasi
-  details FormRequestDtl[]
-//   user    User?       @relation(fields: [createdBy], references: [id]) // Relasi ke User
+  details       FormRequestDtl[]
+  //   user    User?       @relation(fields: [createdBy], references: [id]) // Relasi ke User
 }
 
 model FormRequestDtl {
@@ -159,8 +163,10 @@ model PatternHeader {
   patternName String
   version     String?
   isActive    Boolean  @default(true)
+  createdBy   String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  updatedBy   String?
 
   // Relasi
   details            PatternDetail[]
@@ -177,4 +183,35 @@ model PatternDetail {
 
   // Relasi
   patternHeader PatternHeader @relation(fields: [patternHeaderId], references: [id], onDelete: Cascade)
+}
+
+model FormSetting {
+  id                   String          @id @default(uuid())
+  requesterDept        String
+  settingName          String
+  totalApprovals       Int
+  approvalLevels       ApprovalLevel[]
+  allowComments        Boolean         @default(true)
+  autoApprove          Boolean         @default(false)
+  escalationTime       Int
+  minApproversPerLevel Int
+  status               String          @default("active")
+  createdBy            String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  updatedBy            String?
+
+  @@map("FormSettings")
+}
+
+model ApprovalLevel {
+  id            String      @id @default(uuid())
+  level         Int
+  department    String
+  approvers     String[]
+  required      Boolean     @default(true)
+  formSettingId String
+  formSetting   FormSetting @relation(fields: [formSettingId], references: [id], onDelete: Cascade)
+
+  @@map("ApprovalLevels")
 }

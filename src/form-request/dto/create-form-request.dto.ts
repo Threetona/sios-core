@@ -57,9 +57,41 @@ export class CreateFormRequestDto {
   @IsOptional()
   @ApiPropertyOptional({
     description: 'Approver department',
-    example: 'Finance Department',
+    example: 'WTP Department',
   })
   approverDept?: string;
+
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'QA Department',
+  })
+  approverDept2: string;
+
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT Department',
+  })
+  approverDept3: string;
+
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT Department',
+  })
+  approverDept4: string;
+
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Approver department',
+    example: 'IT Department',
+  })
+  approverDept5: string;
 
   @IsString()
   @IsOptional()

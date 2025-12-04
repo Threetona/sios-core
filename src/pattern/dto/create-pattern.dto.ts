@@ -54,12 +54,19 @@ export class CreatePatternDto {
   isActive?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Updated by',
+    example: 'John Doe',
+  })
+  @IsString()
+  createdBy?: string;
+
+  @IsArray()
+  //   @ValidateNested({ each: true })
+  //   @Type(() => CreatePatternDetailDto)
+  @IsOptional()
+  @ApiPropertyOptional({
     description: 'Pattern details',
     type: [CreatePatternDetailDto],
   })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreatePatternDetailDto)
-  @IsOptional()
   details?: CreatePatternDetailDto[];
 }

@@ -8,6 +8,9 @@ import {
   Delete,
   HttpCode,
   HttpStatus,
+  ValidationPipe,
+  BadRequestException,
+  UseFilters,
 } from '@nestjs/common';
 import { PatternService } from './pattern.service';
 import { CreatePatternDto } from './dto/create-pattern.dto';
@@ -23,9 +26,11 @@ import {
 } from '@nestjs/swagger';
 import { ApiKey } from '../auth/api-key.decorator';
 import { PatternEntity } from './entities/pattern.entity';
+import { SecurityExceptionFilter } from 'src/config/security-exception.filter';
 
 @ApiTags('Pattern') // ✅ Fixed: "Pettern" → "Pattern"
 @Controller('pattern')
+@UseFilters(SecurityExceptionFilter)
 @ApiKey()
 export class PatternController {
   constructor(private readonly patternService: PatternService) {}
@@ -65,6 +70,17 @@ export class PatternController {
     return this.patternService.findActive();
   }
 
+  @Get('draft')
+  @ApiOperation({ summary: 'Get all draft patterns' })
+  @ApiOkResponse({
+    description: 'List of draft patterns',
+    type: [PatternEntity],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  findDraft() {
+    return this.patternService.findDraft();
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get pattern by ID' })
   @ApiOkResponse({
@@ -88,11 +104,33 @@ export class PatternController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiParam({ name: 'id', type: String, description: 'Pattern UUID' })
   @ApiBody({ type: UpdatePatternDto })
-  update(@Param('id') id: string, @Body() updatePatternDto: UpdatePatternDto) {
+  update(
+    @Param('id') id: string,
+    @Body(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        exceptionFactory: (errors) => {
+          // Custom error message untuk debugging lebih baik
+          const messages = errors.map(
+            (error) =>
+              `${error.property}: ${Object.values(error.constraints).join(', ')}`,
+          );
+          return new BadRequestException({
+            statusCode: 400,
+            message: 'Validation failed',
+            errors: messages,
+            timestamp: new Date().toISOString(),
+          });
+        },
+      }),
+    )
+    updatePatternDto: UpdatePatternDto,
+  ) {
     return this.patternService.update(id, updatePatternDto);
   }
 
-  @Patch(':id/toggle-status')
+  @Patch('/draft/:id')
   @ApiOperation({ summary: 'Toggle pattern active status' })
   @ApiOkResponse({
     description: 'Pattern status successfully toggled',
@@ -102,7 +140,7 @@ export class PatternController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiParam({ name: 'id', type: String, description: 'Pattern UUID' })
   toggleStatus(@Param('id') id: string) {
-    return this.patternService.toggleStatus(id);
+    return this.patternService.draft(id);
   }
 
   @Delete(':id')

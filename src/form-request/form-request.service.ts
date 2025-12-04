@@ -1,6 +1,7 @@
 import {
-  BadRequestException,
   Injectable,
+  BadRequestException,
+  Logger,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,7 +11,6 @@ import {
   UpdateFormRequestDetailDto,
   UpdateFormRequestDto,
 } from './dto/update-form-request.dto';
-import { Logger } from '@nestjs/common';
 
 @Injectable()
 export class FormRequestService {
@@ -432,7 +432,7 @@ export class FormRequestService {
   }
 
   async update(id: string, updateFormRequestDto: UpdateFormRequestDto) {
-    this.sanitizeAndValidateId(id); // Validasi ID
+    this.sanitizeAndValidateId(id); // Validations ID
     await this.findOne(id); // Check if exists
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
