@@ -11,7 +11,7 @@ export const SECURITY_HEADERS = {
 
 export const CORS_CONFIG = {
   DEVELOPMENT: {
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://192.168.3.11:3000'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',
