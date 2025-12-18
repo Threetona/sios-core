@@ -184,50 +184,6 @@ export class FormRequestService {
     });
   }
 
-  async createOld(createFormRequestDto: CreateFormRequestDto) {
-    const { details, ...formRequestData } = createFormRequestDto;
-
-    // Check if requestNo already exists
-    const existing = await this.prisma.formRequestHdr.findUnique({
-      where: { requestNo: formRequestData.requestNo },
-    });
-
-    if (existing) {
-      throw new NotFoundException(
-        `Request with number ${formRequestData.requestNo} already exists`,
-      );
-    }
-
-    return this.prisma.formRequestHdr.create({
-      data: {
-        ...formRequestData,
-        buyerIDs: formRequestData.buyerIDs,
-        productIDs: formRequestData.productIDs,
-        status: formRequestData.status || 'Draft',
-        details: details
-          ? {
-              create: details.map((detail) => ({
-                description: detail.description,
-                patternId: detail.patternId,
-                isApproved: detail.isApproved || false,
-              })),
-            }
-          : undefined,
-      },
-      include: {
-        details: {
-          include: {
-            pattern: {
-              include: {
-                details: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
   async findAll() {
     return this.prisma.formRequestHdr.findMany({
       include: {
@@ -516,7 +472,6 @@ export class FormRequestService {
           } else {
             // Create new (ignore client-side temporary IDs)
             const { ...createData } = detail; // Remove temporary ID
-            console.log(createData);
 
             return tx.formRequestDtl.create({
               data: {
