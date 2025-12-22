@@ -1,4 +1,3 @@
-// csrf.service.ts
 import { Injectable } from '@nestjs/common';
 import * as csurf from 'csurf';
 import { Request, Response, NextFunction } from 'express';
@@ -11,7 +10,8 @@ export class CsrfService {
     this.csrfProtection = csurf({
       cookie: {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        // secure: process.env.NODE_ENV === 'production',
+        secure: false,
         sameSite: 'lax', // ✅ Ubah ke 'lax' untuk development
       },
     });

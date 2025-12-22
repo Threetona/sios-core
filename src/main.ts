@@ -13,13 +13,10 @@ import {
   SWAGGER_CONFIG,
   SWAGGER_UI_OPTIONS,
 } from './config/swagger.config';
-import { SECURITY_HEADERS } from './config/security.headers.config';
-import { debugMiddleware } from './config/debug.middleware';
+import * as cookieParser from 'cookie-parser';
 
 const DEFAULT_PORT = 3000;
 const logger = new Logger('Bootstrap');
-
-/* ===================== GLOBAL CONFIG ===================== */
 
 async function setupGlobalConfigurations(app: any) {
   app.useGlobalFilters(new AllExceptionsFilter());
@@ -29,14 +26,16 @@ async function setupGlobalConfigurations(app: any) {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      exceptionFactory: (errors: any[]) =>
-        new BadRequestException({
+      exceptionFactory: (errors: any[]) => {
+        const messages = errors.map((error) => ({
+          property: error.property,
+          constraints: error.constraints,
+        }));
+        return new BadRequestException({
           message: 'Validation failed',
-          errors: errors.map((e) => ({
-            property: e.property,
-            constraints: e.constraints,
-          })),
-        }),
+          errors: messages,
+        });
+      },
     }),
   );
 
@@ -44,23 +43,6 @@ async function setupGlobalConfigurations(app: any) {
 
   app.setGlobalPrefix(SWAGGER_CONFIG.GLOBAL_PREFIX);
 }
-
-/* ===================== SECURITY HEADERS ===================== */
-
-function setupSecurityMiddleware(app: any) {
-  app.use((req: any, res: any, next: any) => {
-    res.removeHeader('X-Powered-By');
-    res.removeHeader('Server');
-
-    Object.entries(SECURITY_HEADERS).forEach(([key, value]) => {
-      res.setHeader(key, value as string);
-    });
-
-    next();
-  });
-}
-
-/* ===================== SWAGGER ===================== */
 
 function setupSwaggerDocumentation(app: any) {
   const config = createSwaggerConfig();
@@ -85,22 +67,32 @@ function setupSwaggerDocumentation(app: any) {
   );
 }
 
-/* ===================== CORS (FIXED) ===================== */
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
 
-function setupCors(app: any) {
-  if (process.env.NODE_ENV !== 'production') {
-    app.use(debugMiddleware);
-  }
+  /**
+   * ============================================================
+   * 1️⃣ COOKIE PARSER (WAJIB UNTUK CSRF)
+   * ============================================================
+   */
+  app.use(cookieParser());
 
+  /**
+   * ============================================================
+   * 2️⃣ CORS (SATU KALI SAJA – JANGAN DUPLIKAT)
+   * ============================================================
+   */
   app.enableCors({
     origin: [
       'http://localhost:5173',
-      'http://127.0.0.1:5173',
       'http://localhost:3000',
+      'http://127.0.0.1:5173',
       'http://127.0.0.1:3000',
+      'http://192.168.3.11',
+      'http://192.168.3.11:5173',
       'http://192.168.3.11:3000',
     ],
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
     allowedHeaders: [
       'Content-Type',
       'Authorization',
@@ -112,24 +104,38 @@ function setupCors(app: any) {
       'Accept',
       'Origin',
     ],
-    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    maxAge: 86400,
   });
-}
 
-/* ===================== BOOTSTRAP ===================== */
+  /**
+   * ============================================================
+   * 3️⃣ GLOBAL CONFIG
+   * ============================================================
+   */
+  await setupGlobalConfigurations(app);
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  setupCors(app); // ✅ 1. CORS FIRST
-  setupSecurityMiddleware(app); // ✅ 2. Security headers
-  setupGlobalConfigurations(app);
+  /**
+   * ============================================================
+   * 4️⃣ SWAGGER
+   * ============================================================
+   */
   setupSwaggerDocumentation(app);
 
   const port = process.env.PORT || DEFAULT_PORT;
   await app.listen(port);
 
-  logger.log(`🚀 Server running on http://localhost:${port}`);
+  logger.log('='.repeat(50));
+  logger.log(`🚀  SIOS Core API Started`);
+  logger.log(`🌐  Local     : http://localhost:${port}`);
+  logger.log(`🌐  Network   : http://192.168.3.11:${port}`);
+  logger.log(
+    `📚  Swagger   : /${SWAGGER_CONFIG.GLOBAL_PREFIX}/${SWAGGER_CONFIG.DOCS_PATH}`,
+  );
+  logger.log(`🔐  Environment: ${process.env.NODE_ENV || 'development'}`);
+  logger.log(`🍪  Cookie Parser: ENABLED`);
+  logger.log(`🌍  CORS: ENABLED`);
+  logger.log('='.repeat(50));
 }
 
 bootstrap().catch((error) => {
